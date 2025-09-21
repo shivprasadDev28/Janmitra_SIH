@@ -30,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _initializeData();
   }
 
+
   Future<void> _initializeData() async {
     final issueProvider = context.read<IssueProvider>();
     final locationProvider = context.read<LocationProvider>();
@@ -40,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // Fetch issues
     await issueProvider.fetchIssues();
   }
+
 
   @override
   void dispose() {

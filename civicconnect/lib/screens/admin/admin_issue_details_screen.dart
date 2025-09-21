@@ -9,7 +9,6 @@ import 'dart:io';
 import '../../providers/issue_provider.dart';
 import '../../models/issue_model.dart';
 import '../../utils/app_theme.dart';
-import '../../utils/string_extensions.dart';
 import '../../widgets/custom_card.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_text_field.dart';
@@ -33,8 +32,8 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
   final _addressController = TextEditingController();
   
   String _selectedStatus = 'pending';
-  String _selectedCategory = 'general';
-  String _selectedPriority = 'low';
+  String _selectedCategory = 'infrastructure';
+  String _selectedPriority = 'medium';
   
   bool _isEditing = false;
   bool _isLoading = false;
@@ -55,6 +54,26 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
     _descriptionController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  void _validateDropdownValues() {
+    // Valid status values
+    const validStatuses = ['pending', 'in-progress', 'resolved'];
+    if (!validStatuses.contains(_selectedStatus)) {
+      _selectedStatus = 'pending';
+    }
+    
+    // Valid category values
+    const validCategories = ['infrastructure', 'sanitation', 'utilities', 'traffic', 'safety', 'environment'];
+    if (!validCategories.contains(_selectedCategory)) {
+      _selectedCategory = 'infrastructure';
+    }
+    
+    // Valid priority values
+    const validPriorities = ['low', 'medium', 'high', 'urgent'];
+    if (!validPriorities.contains(_selectedPriority)) {
+      _selectedPriority = 'medium';
+    }
   }
 
   Future<void> _loadIssueDetails() async {
@@ -80,6 +99,9 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
           _selectedCategory = issue.category;
           _selectedPriority = issue.priority;
         });
+        
+        // Validate dropdown values and set defaults if invalid
+        _validateDropdownValues();
         
         // Debug logging for after photo
         print('🔍 After photo URL: ${issue.afterImageUrl}');
@@ -135,6 +157,12 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
         setState(() {
           _isEditing = false;
         });
+        
+        // Force refresh statistics to update home screen
+        issueProvider.refreshStatistics();
+        
+        // Also refresh all issues to ensure admin home screen gets updated data
+        await issueProvider.loadAllIssues();
       }
     } catch (e) {
       if (mounted) {
@@ -494,7 +522,6 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
               ),
                       items: const [
                         DropdownMenuItem(value: 'pending', child: Text('Pending')),
-                        DropdownMenuItem(value: 'in_progress', child: Text('In Progress')),
                         DropdownMenuItem(value: 'in-progress', child: Text('In Progress')),
                         DropdownMenuItem(value: 'resolved', child: Text('Resolved')),
                       ],
@@ -526,12 +553,12 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
                 contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               ),
               items: const [
-                DropdownMenuItem(value: 'public_work', child: Text('Public Work')),
+                DropdownMenuItem(value: 'infrastructure', child: Text('Infrastructure')),
                 DropdownMenuItem(value: 'sanitation', child: Text('Sanitation')),
                 DropdownMenuItem(value: 'utilities', child: Text('Utilities')),
                 DropdownMenuItem(value: 'traffic', child: Text('Traffic')),
-                DropdownMenuItem(value: 'administration', child: Text('Administration')),
-                DropdownMenuItem(value: 'general', child: Text('General')),
+                DropdownMenuItem(value: 'safety', child: Text('Safety')),
+                DropdownMenuItem(value: 'environment', child: Text('Environment')),
               ],
               onChanged: _isEditing
                   ? (value) {
@@ -564,6 +591,7 @@ class _AdminIssueDetailsScreenState extends State<AdminIssueDetailsScreen> {
                 DropdownMenuItem(value: 'low', child: Text('Low')),
                 DropdownMenuItem(value: 'medium', child: Text('Medium')),
                 DropdownMenuItem(value: 'high', child: Text('High')),
+                DropdownMenuItem(value: 'urgent', child: Text('Urgent')),
               ],
               onChanged: _isEditing
                   ? (value) {

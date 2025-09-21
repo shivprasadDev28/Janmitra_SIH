@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../providers/issue_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/custom_card.dart';
-import '../../widgets/upvote_button.dart';
 
 class AdminAllIssuesScreen extends StatefulWidget {
   final String? filterStatus;
@@ -349,10 +348,6 @@ class _AdminAllIssuesScreenState extends State<AdminAllIssuesScreen> {
                 ],
               ),
               
-              SizedBox(height: 12.h),
-              
-              // Upvote button
-              UpvoteButton(issue: issue),
             ],
           ),
         ),

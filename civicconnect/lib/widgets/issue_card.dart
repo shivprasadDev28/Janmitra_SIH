@@ -4,7 +4,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 import '../../models/issue_model.dart';
 import '../../utils/app_theme.dart';
-import 'upvote_button.dart';
 
 class IssueCard extends StatelessWidget {
   final Issue issue;
@@ -199,10 +198,6 @@ class IssueCard extends StatelessWidget {
                           ],
                         ),
                         
-                        SizedBox(height: 8.h),
-                        
-                        // Upvote button
-                        UpvoteButton(issue: issue),
                       ],
                     ),
                   ),

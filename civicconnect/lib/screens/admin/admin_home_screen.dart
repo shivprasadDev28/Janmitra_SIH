@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../providers/issue_provider.dart';
 import '../../utils/app_theme.dart';
 import '../../widgets/custom_card.dart';
-import '../../widgets/upvote_button.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -28,6 +27,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final issueProvider = context.read<IssueProvider>();
     await issueProvider.loadAllIssues();
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -54,30 +54,31 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           }
 
           final allIssues = issueProvider.allIssues;
-          final totalIssues = allIssues.length;
-          final pendingIssues = allIssues.where((issue) => issue.status == 'pending').length;
-          final inProgressIssues = allIssues.where((issue) => issue.status == 'in_progress').length;
-          final resolvedIssues = allIssues.where((issue) => issue.status == 'resolved').length;
+          final stats = issueProvider.getStatistics();
           final recentIssues = allIssues.take(5).toList();
 
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Statistics Cards
-                _buildStatsSection(
-                  totalIssues: totalIssues,
-                  pendingIssues: pendingIssues,
-                  inProgressIssues: inProgressIssues,
-                  resolvedIssues: resolvedIssues,
-                ),
-                
-                SizedBox(height: 24.h),
-                
-                // Recent Issues
-                _buildRecentIssuesSection(recentIssues),
-              ],
+          return RefreshIndicator(
+            onRefresh: _loadData,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Statistics Cards
+                  _buildStatsSection(
+                    totalIssues: stats['total'] ?? 0,
+                    pendingIssues: stats['pending'] ?? 0,
+                    inProgressIssues: stats['inProgress'] ?? 0,
+                    resolvedIssues: stats['resolved'] ?? 0,
+                  ),
+                  
+                  SizedBox(height: 24.h),
+                  
+                  // Recent Issues
+                  _buildRecentIssuesSection(recentIssues),
+                ],
+              ),
             ),
           );
         },
@@ -375,10 +376,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                 ],
               ),
               
-              SizedBox(height: 12.h),
-              
-              // Upvote button
-              UpvoteButton(issue: issue),
             ],
           ),
         ),

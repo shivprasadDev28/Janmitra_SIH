@@ -41,48 +41,8 @@ class IssueProvider extends ChangeNotifier {
           .map((doc) => Issue.fromFirestore(doc))
           .toList();
       
-      // Load upvote data from app_users collection
-      try {
-        final upvotesSnapshot = await _firestore
-            .collection('app_users')
-            .where('type', isEqualTo: 'upvote')
-            .get();
-        
-        // Group upvotes by issue ID
-        final Map<String, List<String>> upvotesByIssue = {};
-        for (final doc in upvotesSnapshot.docs) {
-          final data = doc.data();
-          final issueId = data['issueId'] as String?;
-          final userId = data['userId'] as String?;
-          
-          if (issueId != null && userId != null) {
-            upvotesByIssue.putIfAbsent(issueId, () => []).add(userId);
-          }
-        }
-        
-        // Update issues with upvote data
-        for (int i = 0; i < _issues.length; i++) {
-          final issue = _issues[i];
-          final upvotedBy = upvotesByIssue[issue.id] ?? [];
-          final upvoteCount = upvotedBy.length;
-          
-          _issues[i] = issue.copyWith(
-            upvoteCount: upvoteCount,
-            upvotedBy: upvotedBy,
-          );
-        }
-      } catch (e) {
-        // If there's an error loading upvotes, keep the original data
-        print('Error loading upvotes: $e');
-      }
-      
-      // Sort issues by upvote count (highest first), then by creation date
-      _issues.sort((a, b) {
-        if (a.upvoteCount != b.upvoteCount) {
-          return b.upvoteCount.compareTo(a.upvoteCount);
-        }
-        return b.createdAt.compareTo(a.createdAt);
-      });
+      // Sort issues by creation date (newest first)
+      _issues.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       
       notifyListeners();
     } catch (e) {
@@ -485,6 +445,9 @@ class IssueProvider extends ChangeNotifier {
         updatedAt: DateTime.now(),
       );
     }
+    
+    // Force notify listeners to update UI
+    notifyListeners();
   }
 
   // Remove issue from local lists
@@ -558,150 +521,14 @@ class IssueProvider extends ChangeNotifier {
     };
   }
   
-  // Upvote an issue (using app_users collection for upvotes)
-  Future<void> upvoteIssue(String issueId, String userId) async {
-    try {
-      _setLoading(true);
-      _clearError();
-      
-      // Check if user has already upvoted by checking app_users collection
-      final upvoteQuery = await _firestore
-          .collection('app_users')
-          .where('type', isEqualTo: 'upvote')
-          .where('issueId', isEqualTo: issueId)
-          .where('userId', isEqualTo: userId)
-          .limit(1)
-          .get();
-      
-      if (upvoteQuery.docs.isNotEmpty) {
-        _setError('You have already upvoted this issue');
-        return;
-      }
-      
-      // Add upvote to app_users collection
-      await _firestore.collection('app_users').add({
-        'type': 'upvote',
-        'issueId': issueId,
-        'userId': userId,
-        'upvotedAt': Timestamp.fromDate(DateTime.now()),
-      });
-      
-      // Update local state by incrementing count and adding user
-      final currentIssue = _issues.firstWhere((issue) => issue.id == issueId);
-      final newUpvoteCount = currentIssue.upvoteCount + 1;
-      final newUpvotedBy = List<String>.from(currentIssue.upvotedBy)..add(userId);
-      
-      _updateLocalIssueUpvote(issueId, newUpvoteCount, newUpvotedBy);
-      
-      notifyListeners();
-    } catch (e) {
-      _setError('Failed to upvote issue: ${e.toString()}');
-    } finally {
-      _setLoading(false);
-    }
+  // Force refresh statistics (useful for admin updates)
+  void refreshStatistics() {
+    notifyListeners();
   }
   
-  // Remove upvote from an issue (using app_users collection for upvotes)
-  Future<void> removeUpvote(String issueId, String userId) async {
-    try {
-      _setLoading(true);
-      _clearError();
-      
-      // Find the upvote document in app_users collection
-      final upvoteQuery = await _firestore
-          .collection('app_users')
-          .where('type', isEqualTo: 'upvote')
-          .where('issueId', isEqualTo: issueId)
-          .where('userId', isEqualTo: userId)
-          .limit(1)
-          .get();
-      
-      if (upvoteQuery.docs.isEmpty) {
-        _setError('You have not upvoted this issue');
-        return;
-      }
-      
-      // Remove upvote from app_users collection
-      await _firestore.collection('app_users').doc(upvoteQuery.docs.first.id).delete();
-      
-      // Update local state by decrementing count and removing user
-      final currentIssue = _issues.firstWhere((issue) => issue.id == issueId);
-      final newUpvoteCount = currentIssue.upvoteCount - 1;
-      final newUpvotedBy = List<String>.from(currentIssue.upvotedBy)..remove(userId);
-      
-      _updateLocalIssueUpvote(issueId, newUpvoteCount, newUpvotedBy);
-      
-      notifyListeners();
-    } catch (e) {
-      _setError('Failed to remove upvote: ${e.toString()}');
-    } finally {
-      _setLoading(false);
-    }
-  }
   
-  // Toggle upvote (upvote if not upvoted, remove if already upvoted)
-  Future<void> toggleUpvote(String issueId, String userId) async {
-    try {
-      _setLoading(true);
-      _clearError();
-      
-      // Get the current issue
-      final issueDoc = await _firestore.collection('issues').doc(issueId).get();
-      if (!issueDoc.exists) {
-        _setError('Issue not found');
-        return;
-      }
-      
-      final issue = Issue.fromFirestore(issueDoc);
-      
-      if (issue.hasUserUpvoted(userId)) {
-        await removeUpvote(issueId, userId);
-      } else {
-        await upvoteIssue(issueId, userId);
-      }
-    } catch (e) {
-      _setError('Failed to toggle upvote: ${e.toString()}');
-    } finally {
-      _setLoading(false);
-    }
-  }
   
-  // Update local issue upvote data
-  void _updateLocalIssueUpvote(String issueId, int newUpvoteCount, List<String> newUpvotedBy) {
-    // Update in main issues list
-    final issueIndex = _issues.indexWhere((issue) => issue.id == issueId);
-    if (issueIndex != -1) {
-      _issues[issueIndex] = _issues[issueIndex].copyWith(
-        upvoteCount: newUpvoteCount,
-        upvotedBy: newUpvotedBy,
-      );
-    }
-    
-    // Update in my issues list
-    final myIssueIndex = _myIssues.indexWhere((issue) => issue.id == issueId);
-    if (myIssueIndex != -1) {
-      _myIssues[myIssueIndex] = _myIssues[myIssueIndex].copyWith(
-        upvoteCount: newUpvoteCount,
-        upvotedBy: newUpvotedBy,
-      );
-    }
-    
-    // Re-sort issues by upvote count (highest first), then by creation date
-    _issues.sort((a, b) {
-      if (a.upvoteCount != b.upvoteCount) {
-        return b.upvoteCount.compareTo(a.upvoteCount);
-      }
-      return b.createdAt.compareTo(a.createdAt);
-    });
-    
-    // Re-sort my issues as well
-    _myIssues.sort((a, b) {
-      if (a.upvoteCount != b.upvoteCount) {
-        return b.upvoteCount.compareTo(a.upvoteCount);
-      }
-      return b.createdAt.compareTo(a.createdAt);
-    });
-  }
+  
 
   // Helper methods
   void _setLoading(bool loading) {

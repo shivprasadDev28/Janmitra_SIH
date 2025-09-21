@@ -19,8 +19,6 @@ class Issue {
   final String? assignedTo;
   final String? resolution;
   final DateTime? resolvedAt;
-  final int upvoteCount;
-  final List<String> upvotedBy;
   
   const Issue({
     required this.id,
@@ -41,8 +39,6 @@ class Issue {
     this.assignedTo,
     this.resolution,
     this.resolvedAt,
-    this.upvoteCount = 0,
-    this.upvotedBy = const [],
   });
   
   // Create Issue from Firestore document
@@ -68,8 +64,6 @@ class Issue {
       assignedTo: data['assignedTo'],
       resolution: data['resolution'],
       resolvedAt: (data['resolvedAt'] as Timestamp?)?.toDate(),
-      upvoteCount: data['upvoteCount'] ?? 0,
-      upvotedBy: List<String>.from(data['upvotedBy'] ?? []),
     );
   }
   
@@ -93,8 +87,6 @@ class Issue {
       'assignedTo': assignedTo,
       'resolution': resolution,
       'resolvedAt': resolvedAt != null ? Timestamp.fromDate(resolvedAt!) : null,
-      'upvoteCount': upvoteCount,
-      'upvotedBy': upvotedBy,
     };
   }
   
@@ -118,8 +110,6 @@ class Issue {
     String? assignedTo,
     String? resolution,
     DateTime? resolvedAt,
-    int? upvoteCount,
-    List<String>? upvotedBy,
   }) {
     return Issue(
       id: id ?? this.id,
@@ -140,8 +130,6 @@ class Issue {
       assignedTo: assignedTo ?? this.assignedTo,
       resolution: resolution ?? this.resolution,
       resolvedAt: resolvedAt ?? this.resolvedAt,
-      upvoteCount: upvoteCount ?? this.upvoteCount,
-      upvotedBy: upvotedBy ?? this.upvotedBy,
     );
   }
   
@@ -244,15 +232,6 @@ class Issue {
   // Get time since last update
   Duration get timeSinceUpdate => DateTime.now().difference(updatedAt);
   
-  // Check if user has upvoted this issue
-  bool hasUserUpvoted(String userId) => upvotedBy.contains(userId);
-  
-  // Get upvote display text
-  String get upvoteDisplayText {
-    if (upvoteCount == 0) return 'No upvotes';
-    if (upvoteCount == 1) return '1 upvote';
-    return '$upvoteCount upvotes';
-  }
   
   @override
   String toString() {
